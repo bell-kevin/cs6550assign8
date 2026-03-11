@@ -28,23 +28,33 @@ Let $S=student$, $T=takes$, $C=course$.
 
 \subsection*{Equivalent-rule optimization (step by step)}
 
-\textbf{Rule 1 (Selection decomposition):}
+\textbf{Step 1 -- Rule 1 (split conjunctive selection):}
 \[
-\sigma_{c_1\wedge c_2\wedge c_3}(R)
+\sigma_{\theta_1\wedge\theta_2\wedge\theta_3}(R)
 \equiv
-\sigma_{c_1}(\sigma_{c_2}(\sigma_{c_3}(R)))
+\sigma_{\theta_1}(\sigma_{\theta_2}(\sigma_{\theta_3}(R)))
 \]
-Apply to split the WHERE clause.
 
-\textbf{Rule 2 (Selection pushdown through join):}
-If condition only uses attributes of one relation,
+Apply to the initial expression:
 \[
-\sigma_{\theta_R}(R\bowtie S) \equiv (\sigma_{\theta_R}(R))\bowtie S
+\pi_{S.name,C.title}
+\left(
+\sigma_{S.dept\_name='Comp.\ Sci.'}
+\sigma_{C.credits=4}
+\sigma_{T.year=2007}
+\left((S \bowtie_{S.ID=T.ID} T) \bowtie_{T.course\_id=C.course\_id} C\right)
+\right)
 \]
+
+\textbf{Step 2 -- Rule 2 (push selections to base relations):}
+If a condition uses only attributes of one relation, push it below joins.
 \[
-\sigma_{\theta_S}(R\bowtie S) \equiv R\bowtie (\sigma_{\theta_S}(S))
+\sigma_{\theta_R}(R\bowtie S)\equiv (\sigma_{\theta_R}(R))\bowtie S,
+\qquad
+\sigma_{\theta_S}(R\bowtie S)\equiv R\bowtie(\sigma_{\theta_S}(S))
 \]
-Push each filter to its base relation:
+
+So:
 \[
 \pi_{S.name,C.title}
 \left(
@@ -56,26 +66,29 @@ Push each filter to its base relation:
 \right)
 \]
 
-\textbf{Rule 3 (Join associativity / commutativity for inner joins):}
+\textbf{Step 3 -- Rule 3 (join associativity/commutativity):}
 \[
-(R\bowtie S)\bowtie U \equiv R\bowtie(S\bowtie U),\qquad R\bowtie S\equiv S\bowtie R
+(R\bowtie S)\bowtie U \equiv R\bowtie(S\bowtie U),
+\qquad
+R\bowtie S \equiv S\bowtie R
 \]
-Choose order with smallest intermediates first:
-\[
-\pi_{S.name,C.title}
-\left(
-(\sigma_{S.dept\_name='Comp.\ Sci.'}(S)
-\bowtie_{S.ID=T.ID}
-\sigma_{T.year=2007}(T))
-\bowtie_{T.course\_id=C.course\_id}
-\sigma_{C.credits=4}(C)
-\right)
-\]
-(Equivalent join order can also be written as
-$\sigma_{T.year=2007}(T)\bowtie \sigma_{S.dept\_name='Comp.\ Sci.'}(S)$ first, then join to filtered $C$.)
 
-\textbf{Rule 4 (Early projection pushdown):}
-Keep only needed attributes for later operators.
+From cardinality estimates (Question 2),
+$|\sigma_{S.dept\_name}(S)|\approx100$,
+$|\sigma_{T.year}(T)|\approx3000$,
+$|\sigma_{C.credits}(C)|\approx100$.
+
+Evaluate candidate first joins:
+\[
+|\sigma_{S.dept\_name}(S)\bowtie\sigma_{T.year}(T)|\approx150
+\]
+\[
+|\sigma_{T.year}(T)\bowtie\sigma_{C.credits}(C)|\approx1500
+\]
+So join $S$ and $T$ first, then join with $C$ (smaller intermediate).
+
+\textbf{Step 4 -- Rule 4 (projection pushdown):}
+Keep only attributes needed for joins or final output.
 \[
 \pi_{name,title}
 \Big(
@@ -87,12 +100,24 @@ Keep only needed attributes for later operators.
 \Big)
 \]
 
-\subsection*{Why the final expression is efficient}
+\subsection*{Final optimized expression}
+\[
+\pi_{name,title}
+\Big(
+(\pi_{ID,name}(\sigma_{dept\_name='Comp.\ Sci.'}(student))
+\bowtie_{ID}
+\pi_{ID,course\_id}(\sigma_{year=2007}(takes)))
+\bowtie_{course\_id}
+\pi_{course\_id,title}(\sigma_{credits=4}(course))
+\Big)
+\]
+
+\subsection*{Why this final expression is efficient}
 \begin{itemize}
-  \item Filters are applied before joins, reducing tuples early.
-  \item Join inputs are much smaller, so join cost drops significantly.
-  \item Projection removes unused columns early, reducing tuple width and I/O.
-  \item The plan avoids constructing very large intermediate relations before selection.
+  \item Selections are executed as early as possible, reducing tuple counts before joins.
+  \item The chosen join order minimizes intermediate result size (join $S$ and $T$ first).
+  \item Projection pushdown removes unused columns early, reducing tuple width and I/O.
+  \item Smaller relations and narrower tuples reduce memory and CPU work during join processing.
 \end{itemize}
 
 \end{document}
