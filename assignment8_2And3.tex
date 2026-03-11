@@ -1,0 +1,103 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\begin{document}
+\section*{Assignment 8 -- Questions 2 and 3}
+
+Assume the \textbf{big database} cardinalities (measured):
+\[
+|student|=2000,\quad |takes|=30000,\quad |course|=200
+\]
+Distinct-value counts used for equal-distribution estimation:
+\[
+V(student.dept\_name)=20,\quad V(takes.year)=10,\quad V(course.credits)=2,\quad V(takes.grade)=9
+\]
+
+\section*{Question 2: Size estimation for the optimized expression}
+Optimized expression used:
+\[
+\pi_{name,title}
+\Big(
+(\sigma_{dept\_name='Comp.\ Sci.'}(student)
+\bowtie_{ID}
+\sigma_{year=2007}(takes))
+\bowtie_{course\_id}
+\sigma_{credits=4}(course)
+\Big)
+\]
+
+\subsection*{Step A: Selection sizes}
+Using $|\sigma_{A=c}(R)|\approx |R|/V(R,A)$:
+\[
+|\sigma_{dept\_name='Comp.\ Sci.'}(student)|\approx 2000/20=100
+\]
+\[
+|\sigma_{year=2007}(takes)|\approx 30000/10=3000
+\]
+\[
+|\sigma_{credits=4}(course)|\approx 200/2=100
+\]
+
+\subsection*{Step B: Join sizes}
+Use
+\[
+|R\bowtie_{X}S|\approx \frac{|R|\cdot|S|}{\max(V(R,X),V(S,X))}
+\]
+
+First join on $ID$:
+\[
+R_1=\sigma_{dept='Comp.\ Sci.'}(student),\ |R_1|=100,\ V(R_1,ID)=100
+\]
+\[
+R_2=\sigma_{year=2007}(takes),\ |R_2|=3000,\ V(R_2,ID)\approx 2000
+\]
+\[
+|R_1\bowtie_{ID}R_2|\approx \frac{100\cdot 3000}{\max(100,2000)}=150
+\]
+
+Second join on $course\_id$:
+\[
+R_3=\sigma_{credits=4}(course),\ |R_3|=100,\ V(R_3,course\_id)=100
+\]
+Approximate $V(course\_id)$ in previous intermediate as 150 (bounded by row count).
+\[
+|(R_1\bowtie R_2)\bowtie_{course\_id}R_3|
+\approx
+\frac{150\cdot 100}{\max(150,100)}=100
+\]
+
+Final projection keeps cardinality:
+\[
+|\pi_{name,title}(\cdot)|\approx 100
+\]
+
+\section*{Question 3: AND vs OR selectivity on big database}
+Base relation: $|takes|=30000$.
+
+\subsection*{(a) AND query}
+\[
+\text{select }*\text{ from takes where year=2007 and grade='A'}
+\]
+Assuming independence and equal distribution:
+\[
+s(year=2007)=1/10,\quad s(grade='A')=1/9
+\]
+\[
+s(\text{AND})=(1/10)(1/9)=1/90
+\]
+\[
+|result|\approx 30000\cdot \frac{1}{90}=333.33\approx 333\text{ rows}
+\]
+
+\subsection*{(b) OR query}
+\[
+\text{select }*\text{ from takes where year=2007 or grade='A'}
+\]
+\[
+s(\text{OR})=s(Y)+s(G)-s(Y\cap G)=\frac{1}{10}+\frac{1}{9}-\frac{1}{90}=\frac{18}{90}=0.2
+\]
+\[
+|result|\approx 30000\cdot 0.2=6000\text{ rows}
+\]
+
+\end{document}

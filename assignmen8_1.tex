@@ -1,0 +1,98 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\begin{document}
+\section*{Assignment 8 -- Question 1}
+
+Given query:
+\begin{verbatim}
+select student.name, course.title from student
+inner join takes on student.ID = takes.ID
+inner join course on takes.course_id = course.course_id
+where student.dept_name = 'Comp. Sci.' and course.credits = 4 and takes.year = 2007
+\end{verbatim}
+
+Let $S=student$, $T=takes$, $C=course$.
+
+\subsection*{Initial relational algebra expression}
+\[
+\pi_{S.name,\ C.title}
+\left(
+\sigma_{S.dept\_name='Comp.\ Sci.'\ \wedge\ C.credits=4\ \wedge\ T.year=2007}
+\left(
+(S \bowtie_{S.ID=T.ID} T)
+\bowtie_{T.course\_id=C.course\_id} C
+\right)
+\right)
+\]
+
+\subsection*{Equivalent-rule optimization (step by step)}
+
+\textbf{Rule 1 (Selection decomposition):}
+\[
+\sigma_{c_1\wedge c_2\wedge c_3}(R)
+\equiv
+\sigma_{c_1}(\sigma_{c_2}(\sigma_{c_3}(R)))
+\]
+Apply to split the WHERE clause.
+
+\textbf{Rule 2 (Selection pushdown through join):}
+If condition only uses attributes of one relation,
+\[
+\sigma_{\theta_R}(R\bowtie S) \equiv (\sigma_{\theta_R}(R))\bowtie S
+\]
+\[
+\sigma_{\theta_S}(R\bowtie S) \equiv R\bowtie (\sigma_{\theta_S}(S))
+\]
+Push each filter to its base relation:
+\[
+\pi_{S.name,C.title}
+\left(
+(\sigma_{S.dept\_name='Comp.\ Sci.'}(S)
+\bowtie_{S.ID=T.ID}
+\sigma_{T.year=2007}(T))
+\bowtie_{T.course\_id=C.course\_id}
+\sigma_{C.credits=4}(C)
+\right)
+\]
+
+\textbf{Rule 3 (Join associativity / commutativity for inner joins):}
+\[
+(R\bowtie S)\bowtie U \equiv R\bowtie(S\bowtie U),\qquad R\bowtie S\equiv S\bowtie R
+\]
+Choose order with smallest intermediates first:
+\[
+\pi_{S.name,C.title}
+\left(
+(\sigma_{S.dept\_name='Comp.\ Sci.'}(S)
+\bowtie_{S.ID=T.ID}
+\sigma_{T.year=2007}(T))
+\bowtie_{T.course\_id=C.course\_id}
+\sigma_{C.credits=4}(C)
+\right)
+\]
+(Equivalent join order can also be written as
+$\sigma_{T.year=2007}(T)\bowtie \sigma_{S.dept\_name='Comp.\ Sci.'}(S)$ first, then join to filtered $C$.)
+
+\textbf{Rule 4 (Early projection pushdown):}
+Keep only needed attributes for later operators.
+\[
+\pi_{name,title}
+\Big(
+(\pi_{ID,name}(\sigma_{dept\_name='Comp.\ Sci.'}(S))
+\bowtie_{ID}
+\pi_{ID,course\_id}(\sigma_{year=2007}(T)))
+\bowtie_{course\_id}
+\pi_{course\_id,title}(\sigma_{credits=4}(C))
+\Big)
+\]
+
+\subsection*{Why the final expression is efficient}
+\begin{itemize}
+  \item Filters are applied before joins, reducing tuples early.
+  \item Join inputs are much smaller, so join cost drops significantly.
+  \item Projection removes unused columns early, reducing tuple width and I/O.
+  \item The plan avoids constructing very large intermediate relations before selection.
+\end{itemize}
+
+\end{document}
