@@ -1,0 +1,93 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\begin{document}
+\section*{Question 2: Size Estimation for Final Optimized Expression}
+
+Final optimized expression from Q1:
+\[
+\pi_{name,title}
+\Big(
+(\pi_{ID,name}(\sigma_{dept\_name='Comp.\ Sci.'}(student))
+\bowtie_{ID}
+\pi_{ID,course\_id}(\sigma_{year=2007}(takes)))
+\bowtie_{course\_id}
+\pi_{course\_id,title}(\sigma_{credits=4}(course))
+\Big)
+\]
+
+Given (big database):
+\[
+|student|=2000,\ |takes|=30000,\ |course|=200
+\]
+Distinct counts used for equal-distribution estimates:
+\[
+V(student.dept\_name)=20,\ V(takes.year)=10,\ V(course.credits)=2
+\]
+
+\subsection*{Step A: Selection sizes}
+\begin{align*}
+|\sigma_{dept\_name='Comp.\ Sci.'}(student)| &= \frac{|student|}{V(student.dept\_name)} = \frac{2000}{20}=100\\
+|\sigma_{year=2007}(takes)| &= \frac{|takes|}{V(takes.year)} = \frac{30000}{10}=3000\\
+|\sigma_{credits=4}(course)| &= \frac{|course|}{V(course.credits)} = \frac{200}{2}=100
+\end{align*}
+
+\subsection*{Step B: First join on ID}
+Let:
+\[
+S_1=\sigma_{dept\_name='Comp.\ Sci.'}(student),\ T_1=\sigma_{year=2007}(takes)
+\]
+Because takes.ID is a foreign key to student.ID, an intuitive estimate is:
+\[
+|S_1 \bowtie_{ID} T_1| = |T_1|\cdot\frac{|S_1|}{|student|} = 3000\cdot\frac{100}{2000}=150
+\]
+So first join output estimate is \textbf{150 rows}.
+
+\subsection*{Step C: Second join on course\_id}
+Let:
+\[
+C_1=\sigma_{credits=4}(course)
+\]
+Again by foreign-key intuition (takes.course\_id references course.course\_id), half of courses survive ($100/200=0.5$):
+\[
+|(S_1 \bowtie T_1) \bowtie_{course\_id} C_1| = 150\cdot\frac{100}{200}=75
+\]
+Final output before projection is estimated \textbf{75 rows}. Projection does not increase row count.
+
+\section*{Question 3: Two selectivity calculations on takes}
+Given:
+\[
+|takes|=30000,\ V(takes.year)=10,\ V(takes.grade)=9
+\]
+
+\subsection*{(1) AND query}
+\[
+\sigma_{year=2007 \land grade='A'}(takes)
+\]
+Assuming independence and equal distribution:
+\[
+sel(year=2007)=\frac{1}{10},\quad sel(grade='A')=\frac{1}{9}
+\]
+\[
+sel(AND)=\frac{1}{10}\cdot\frac{1}{9}=\frac{1}{90}
+\]
+\[
+|result|=30000\cdot\frac{1}{90}=333.33\approx \mathbf{333\ rows}
+\]
+
+\subsection*{(2) OR query}
+\[
+\sigma_{year=2007 \lor grade='A'}(takes)
+\]
+Using inclusion-exclusion:
+\[
+sel(OR)=sel(year)+sel(grade)-sel(year\land grade)
+\]
+\[
+=\frac{1}{10}+\frac{1}{9}-\frac{1}{90}=\frac{18}{90}=0.2
+\]
+\[
+|result|=30000\cdot 0.2=\mathbf{6000\ rows}
+\]
+
+\end{document}
