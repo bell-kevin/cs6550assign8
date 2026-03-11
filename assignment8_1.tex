@@ -1,0 +1,91 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\begin{document}
+\section*{Question 1: Relational Algebra Optimization (Step by Step)}
+
+SQL query:
+\[
+\texttt{select student.name, course.title ... where student.dept\_name='Comp. Sci.' and course.credits=4 and takes.year=2007}
+\]
+
+\subsection*{Rule List Used}
+\begin{itemize}
+  \item \textbf{Rule 1 (Selection decomposition):} $\sigma_{c_1 \land c_2}(R) \equiv \sigma_{c_1}(\sigma_{c_2}(R))$
+  \item \textbf{Rule 2 (Selection pushdown):} move $\sigma$ as close as possible to base relations.
+  \item \textbf{Rule 3 (Join associativity/commutativity):} reorder joins to reduce intermediate size.
+  \item \textbf{Rule 4 (Projection pushdown):} keep only needed attributes early.
+\end{itemize}
+
+\subsection*{Step 0: Initial relational algebra expression}
+\[
+\pi_{student.name,\ course.title}
+\Big(
+\sigma_{student.dept\_name='Comp.\ Sci.'\ \land\ course.credits=4\ \land\ takes.year=2007}
+\big(
+(student \bowtie_{student.ID=takes.ID} takes)
+\bowtie_{takes.course\_id=course.course\_id} course
+\big)
+\Big)
+\]
+
+\subsection*{Step 1 (Rule 1): Split the conjunction in selection}
+\[
+\pi_{student.name,\ course.title}
+\Big(
+\sigma_{student.dept\_name='Comp.\ Sci.'}
+\sigma_{course.credits=4}
+\sigma_{takes.year=2007}
+\big(
+(student \bowtie_{student.ID=takes.ID} takes)
+\bowtie_{takes.course\_id=course.course\_id} course
+\big)
+\Big)
+\]
+
+\subsection*{Step 2 (Rule 2): Push each selection to its own relation}
+\[
+\pi_{student.name,\ course.title}
+\Big(
+(\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
+\bowtie_{student.ID=takes.ID}
+\sigma_{takes.year=2007}(takes))
+\bowtie_{takes.course\_id=course.course\_id}
+\sigma_{course.credits=4}(course)
+\Big)
+\]
+
+\subsection*{Step 3 (Rule 3): Reorder joins (either order is valid)}
+We keep the order that naturally follows foreign keys: filtered student $\bowtie$ filtered takes, then join filtered course.
+\[
+\pi_{student.name,\ course.title}
+\Big(
+(\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
+\bowtie_{student.ID=takes.ID}
+\sigma_{takes.year=2007}(takes))
+\bowtie_{takes.course\_id=course.course\_id}
+\sigma_{course.credits=4}(course)
+\Big)
+\]
+
+\subsection*{Step 4 (Rule 4): Push projections to shrink tuple width early}
+\[
+\pi_{name,title}
+\Big(
+(\pi_{ID,name}(\sigma_{dept\_name='Comp.\ Sci.'}(student))
+\bowtie_{ID}
+\pi_{ID,course\_id}(\sigma_{year=2007}(takes)))
+\bowtie_{course\_id}
+\pi_{course\_id,title}(\sigma_{credits=4}(course))
+\Big)
+\]
+
+\subsection*{Why the final expression is efficient}
+\begin{itemize}
+  \item Selective filters are applied \emph{before} joins, so far fewer rows participate in each join.
+  \item Projections remove unused attributes early, reducing tuple width and memory/I/O cost.
+  \item Join order now works on already-filtered relations, minimizing intermediate results.
+\end{itemize}
+
+\end{document}
