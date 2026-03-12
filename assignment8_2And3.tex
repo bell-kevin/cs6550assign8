@@ -55,6 +55,17 @@ Using FK intuition ($takes.course\_id\to course.course\_id$):
 \]
 Final output before projection is \textbf{75 rows}. Projection does not increase row count.
 
+\subsection*{Step D: Why the chosen join order is cheaper}
+To justify the Rule 3 choice in Q1, estimate the alternative first join:
+\[
+|T_1 \bowtie_{course\_id} C_1| = |T_1|\cdot\frac{|C_1|}{|course|}
+=3000\cdot\frac{100}{200}=1500
+\]
+So if we join \(T_1\) with \(C_1\) first, the intermediate has about
+\textbf{1500 rows}, which is much larger than the \textbf{150 rows}
+from joining \(S_1\) and \(T_1\) first. Therefore, the selected join order
+in Q1 minimizes intermediate size.
+
 \section*{Question 3: Two selectivity calculations on takes}
 Given:
 \[
@@ -75,6 +86,8 @@ sel(AND)=\frac{1}{10}\cdot\frac{1}{9}=\frac{1}{90}
 |result|=30000\cdot\frac{1}{90}=333.33\approx \mathbf{333\ rows}
 \]
 
+\noindent\textit{(Under the equal-distribution model. Real data can differ if year and grade are correlated.)}
+
 \subsection*{(2) OR query}
 \[
 \sigma_{year=2007 \lor grade='A'}(takes)
@@ -89,5 +102,7 @@ sel(OR)=sel(year)+sel(grade)-sel(year\land grade)
 \[
 |result|=30000\cdot 0.2=\mathbf{6000\ rows}
 \]
+
+\noindent\textit{(Under the equal-distribution model.)}
 
 \end{document}
