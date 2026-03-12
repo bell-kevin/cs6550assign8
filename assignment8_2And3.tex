@@ -16,15 +16,15 @@ Final optimized expression from Q1:
 \Big)
 \]
 
-Given (big database):
+Given (big database assumptions used for estimation):
 \[
 |student|=2000,\ |takes|=30000,\ |course|=200
 \]
-Distinct counts used for equal-distribution estimates:
+Distinct counts (equal-distribution model):
 \[
 V(student.dept\_name)=20,\ V(takes.year)=10,\ V(course.credits)=2
 \]
-Assumptions: values are uniformly distributed; predicates on different attributes are independent; row counts are rounded to the nearest whole row when needed.
+Assume uniform distribution and independence for selectivity calculations.
 
 \subsection*{Step A: Selection sizes}
 \begin{align*}
@@ -34,31 +34,26 @@ Assumptions: values are uniformly distributed; predicates on different attribute
 \end{align*}
 
 \subsection*{Step B: First join on ID}
-Let:
+Let
 \[
-S_1=\sigma_{dept\_name='Comp.\ Sci.'}(student),\ T_1=\sigma_{year=2007}(takes)
+S_1=\sigma_{dept\_name='Comp.\ Sci.'}(student),\quad T_1=\sigma_{year=2007}(takes)
 \]
-Because takes.ID is a foreign key to student.ID, an intuitive estimate is:
+Using FK intuition ($takes.ID\to student.ID$):
 \[
 |S_1 \bowtie_{ID} T_1| = |T_1|\cdot\frac{|S_1|}{|student|} = 3000\cdot\frac{100}{2000}=150
 \]
-This matches the standard join estimate
-\[
-|R\bowtie_A S| \approx \frac{|R|\cdot|S|}{\max(V(R,A),V(S,A))}
-\]
-because $V(student,ID)=2000$ and $V(takes,ID)\le 2000$.
-So first join output estimate is \textbf{150 rows}.
+So the first join outputs \textbf{150 rows}.
 
 \subsection*{Step C: Second join on course\_id}
-Let:
+Let
 \[
 C_1=\sigma_{credits=4}(course)
 \]
-Again by foreign-key intuition (takes.course\_id references course.course\_id), half of courses survive ($100/200=0.5$):
+Using FK intuition ($takes.course\_id\to course.course\_id$):
 \[
-|(S_1 \bowtie T_1) \bowtie_{course\_id} C_1| = 150\cdot\frac{100}{200}=75
+|(S_1 \bowtie T_1) \bowtie_{course\_id} C_1|=150\cdot\frac{100}{200}=75
 \]
-Final output before projection is estimated \textbf{75 rows}. Projection does not increase row count.
+Final output before projection is \textbf{75 rows}. Projection does not increase row count.
 
 \section*{Question 3: Two selectivity calculations on takes}
 Given:
@@ -70,7 +65,6 @@ Given:
 \[
 \sigma_{year=2007 \land grade='A'}(takes)
 \]
-Assuming independence and equal distribution:
 \[
 sel(year=2007)=\frac{1}{10},\quad sel(grade='A')=\frac{1}{9}
 \]
@@ -80,14 +74,12 @@ sel(AND)=\frac{1}{10}\cdot\frac{1}{9}=\frac{1}{90}
 \[
 |result|=30000\cdot\frac{1}{90}=333.33\approx \mathbf{333\ rows}
 \]
-(
-Any answer of 333 or 334 with clear rounding policy is acceptable.)
 
 \subsection*{(2) OR query}
 \[
 \sigma_{year=2007 \lor grade='A'}(takes)
 \]
-Using inclusion-exclusion:
+Using inclusion--exclusion:
 \[
 sel(OR)=sel(year)+sel(grade)-sel(year\land grade)
 \]

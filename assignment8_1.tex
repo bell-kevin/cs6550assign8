@@ -35,18 +35,20 @@ SQL query:
 \pi_{student.name,\ course.title}
 \Big(
 \sigma_{student.dept\_name='Comp.\ Sci.'}
+\big(
 \sigma_{course.credits=4}
+\big(
 \sigma_{takes.year=2007}
 \big(
 (student \bowtie_{student.ID=takes.ID} takes)
 \bowtie_{takes.course\_id=course.course\_id} course
-\big)
+\big)\big)\big)
 \Big)
 \]
 
 \subsection*{Step 2 (Rule 2): Push each selection to its own relation}
 \[
-\pi_{student.name,\ course.title}
+E_2 = \pi_{student.name,\ course.title}
 \Big(
 (\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
 \bowtie_{student.ID=takes.ID}
@@ -56,24 +58,28 @@ SQL query:
 \Big)
 \]
 
-\subsection*{Step 3 (Rule 3): Reorder joins (either order is valid)}
-We keep the order that naturally follows foreign keys: filtered student $\bowtie$ filtered takes, then join filtered course.
-Using equal-distribution estimates from Q2, this order keeps the first intermediate smaller:
-\begin{itemize}
-  \item $(\sigma_{dept\_name='Comp.\ Sci.'}(student) \bowtie \sigma_{year=2007}(takes)) \approx 150$ rows
-  \item while $(\sigma_{year=2007}(takes) \bowtie \sigma_{credits=4}(course)) \approx 1500$ rows
-\end{itemize}
-So joining student with takes first is the better order.
+\subsection*{Step 3 (Rule 3): Show two equivalent join orders and choose smaller intermediate}
+Equivalent alternative by associativity/commutativity:
 \[
-\pi_{student.name,\ course.title}
-\Big(
-(\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
+E_{3a}=((\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
 \bowtie_{student.ID=takes.ID}
 \sigma_{takes.year=2007}(takes))
 \bowtie_{takes.course\_id=course.course\_id}
-\sigma_{course.credits=4}(course)
-\Big)
+\sigma_{course.credits=4}(course))
 \]
+\[
+E_{3b}=(\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
+\bowtie_{student.ID=takes.ID}
+(\sigma_{takes.year=2007}(takes)
+\bowtie_{takes.course\_id=course.course\_id}
+\sigma_{course.credits=4}(course)))
+\]
+Using estimates from Q2:
+\begin{itemize}
+  \item $|\sigma_{dept='Comp.\ Sci.'}(student) \bowtie \sigma_{year=2007}(takes)| \approx 150$
+  \item $|\sigma_{year=2007}(takes) \bowtie \sigma_{credits=4}(course)| \approx 1500$
+\end{itemize}
+So choose \(E_{3a}\), since its first join produces the smaller intermediate relation.
 
 \subsection*{Step 4 (Rule 4): Push projections to shrink tuple width early}
 \[
@@ -91,7 +97,7 @@ So joining student with takes first is the better order.
 \begin{itemize}
   \item Selective filters are applied \emph{before} joins, so far fewer rows participate in each join.
   \item Projections remove unused attributes early, reducing tuple width and memory/I/O cost.
-  \item Join order now works on already-filtered relations and chooses the smaller first join, minimizing intermediate results.
+  \item Join order is chosen to minimize the first intermediate relation.
 \end{itemize}
 
 \end{document}
