@@ -10,12 +10,13 @@ SQL query:
 \texttt{select student.name, course.title ... where student.dept\_name='Comp. Sci.' and course.credits=4 and takes.year=2007}
 \]
 
-\subsection*{Rule List Used}
+\subsection*{Chapter 16 Equivalence Rules Used (Silberschatz et al.)}
 \begin{itemize}
-  \item \textbf{Rule 1 (Selection decomposition):} $\sigma_{c_1 \land c_2}(R) \equiv \sigma_{c_1}(\sigma_{c_2}(R))$
-  \item \textbf{Rule 2 (Selection pushdown):} move $\sigma$ as close as possible to base relations.
-  \item \textbf{Rule 3 (Join associativity/commutativity):} reorder joins to reduce intermediate size.
-  \item \textbf{Rule 4 (Projection pushdown):} keep only needed attributes early.
+  \item \textbf{Rule 1:} Conjunctive selection decomposition 
+  $\sigma_{\theta_1 \land \theta_2}(E) \equiv \sigma_{\theta_1}(\sigma_{\theta_2}(E))$
+  \item \textbf{Rule 7(b):} Selection distribution over joins when predicates refer to different inputs.
+  \item \textbf{Rule 5 and Rule 6:} Join commutativity and associativity to compare join orders.
+  \item \textbf{Rule 8(b):} Projection pushdown across joins (retain join attributes + required output attributes).
 \end{itemize}
 
 \subsection*{Step 0: Initial relational algebra expression}
@@ -46,7 +47,7 @@ SQL query:
 \Big)
 \]
 
-\subsection*{Step 2 (Rule 2): Push each selection to its own relation}
+\subsection*{Step 2 (Rule 7b): Push each selection to its own relation}
 \[
 E_2 = \pi_{student.name,\ course.title}
 \Big(
@@ -58,7 +59,7 @@ E_2 = \pi_{student.name,\ course.title}
 \Big)
 \]
 
-\subsection*{Step 3 (Rule 3): Show two equivalent join orders and choose smaller intermediate}
+\subsection*{Step 3 (Rule 5/6): Show two equivalent join orders and choose smaller intermediate}
 Equivalent alternative by associativity/commutativity:
 \[
 E_{3a}=((\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
@@ -81,7 +82,7 @@ Using estimates from Q2:
 \end{itemize}
 So choose \(E_{3a}\), since its first join produces the smaller intermediate relation.
 
-\subsection*{Step 4 (Rule 4): Push projections to shrink tuple width early}
+\subsection*{Step 4 (Rule 8b): Push projections to shrink tuple width early}
 \[
 \pi_{name,title}
 \Big(
