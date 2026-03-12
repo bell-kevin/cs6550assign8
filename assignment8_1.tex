@@ -1,56 +1,48 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
-\usepackage{amsmath}
-\usepackage{amssymb}
+\usepackage{amsmath,amssymb}
 \begin{document}
-\section*{Question 1: Relational Algebra Optimization (Step by Step)}
 
-SQL query:
+\section*{Question 1: Relational Algebra Optimization (Step-by-Step)}
+
+Given query:
 \[
-\texttt{select student.name, course.title ... where student.dept\_name='Comp. Sci.' and course.credits=4 and takes.year=2007}
+\texttt{select student.name, course.title from student}
+\]
+\[
+\texttt{join takes on student.ID=takes.ID}
+\]
+\[
+\texttt{join course on takes.course\_id=course.course\_id}
+\]
+\[
+\texttt{where student.dept\_name='Comp. Sci.' and course.credits=4 and takes.year=2007}
 \]
 
-\subsection*{Equivalence rules used from Chapter 16}
-\begin{itemize}
-  \item \textbf{Rule 1:} Conjunctive selection decomposition:
-  $\sigma_{\theta_1 \land \theta_2}(E) \equiv \sigma_{\theta_1}(\sigma_{\theta_2}(E))$
-  \item \textbf{Rule 7(b):} Selection distribution over joins when predicates refer to different inputs.
-  \item \textbf{Rule 5 and Rule 6:} Join commutativity and associativity.
-  \item \textbf{Rule 8(b):} Projection pushdown across joins (keep output attributes plus join attributes).
-\end{itemize}
-
-\subsection*{Step 0: Initial relational algebra expression}
+\subsection*{Step 0: Initial (direct) relational algebra expression}
 \[
-\pi_{student.name,\ course.title}
-\Big(
+E_0 = \pi_{student.name,\ course.title}\Big(
 \sigma_{student.dept\_name='Comp.\ Sci.'\ \land\ course.credits=4\ \land\ takes.year=2007}
-\big(
-(student \bowtie_{student.ID=takes.ID} takes)
-\bowtie_{takes.course\_id=course.course\_id} course
-\big)
+\big((student \bowtie_{student.ID=takes.ID} takes) \bowtie_{takes.course\_id=course.course\_id} course\big)
 \Big)
 \]
 
-\subsection*{Step 1 (Rule 1): Split conjunction into individual selections}
+\subsection*{Step 1: Split conjunctive selection (Rule 1)}
+Rule 1 from Chapter 16: 
+\(\sigma_{\theta_1\land\theta_2}(E) \equiv \sigma_{\theta_1}(\sigma_{\theta_2}(E))\).
 \[
-\pi_{student.name,\ course.title}
-\Big(
+E_1 = \pi_{student.name,\ course.title}\Big(
 \sigma_{student.dept\_name='Comp.\ Sci.'}
-\big(
 \sigma_{course.credits=4}
-\big(
 \sigma_{takes.year=2007}
-\big(
-(student \bowtie_{student.ID=takes.ID} takes)
-\bowtie_{takes.course\_id=course.course\_id} course
-\big)\big)\big)
+\big((student \bowtie_{student.ID=takes.ID} takes) \bowtie_{takes.course\_id=course.course\_id} course\big)
 \Big)
 \]
 
-\subsection*{Step 2 (Rule 7b): Push each selection to its own base relation}
+\subsection*{Step 2: Push each selection to the correct relation (Rule 7b)}
+Rule 7(b): selections on separate inputs can be pushed below joins.
 \[
-E_2 = \pi_{student.name,\ course.title}
-\Big(
+E_2 = \pi_{student.name,\ course.title}\Big(
 (\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
 \bowtie_{student.ID=takes.ID}
 \sigma_{takes.year=2007}(takes))
@@ -59,32 +51,26 @@ E_2 = \pi_{student.name,\ course.title}
 \Big)
 \]
 
-\subsection*{Step 3 (Rule 5/6): Evaluate equivalent join orders, pick lower intermediate}
+\subsection*{Step 3: Consider equivalent join orders (Rules 5 and 6)}
+Rule 5 (commutativity) and Rule 6 (associativity) allow:
 \[
-E_{3a}=((\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
-\bowtie_{student.ID=takes.ID}
-\sigma_{takes.year=2007}(takes))
-\bowtie_{takes.course\_id=course.course\_id}
-\sigma_{course.credits=4}(course))
+E_{3a}=((\sigma_{dept}(student) \bowtie_{ID} \sigma_{year}(takes)) \bowtie_{course\_id} \sigma_{credits}(course))
 \]
 \[
-E_{3b}=(\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
-\bowtie_{student.ID=takes.ID}
-(\sigma_{takes.year=2007}(takes)
-\bowtie_{takes.course\_id=course.course\_id}
-\sigma_{course.credits=4}(course)))
+E_{3b}=(\sigma_{dept}(student) \bowtie_{ID} (\sigma_{year}(takes) \bowtie_{course\_id} \sigma_{credits}(course)))
 \]
-Using equal-distribution estimates from Question 2:
-\begin{itemize}
-  \item $|\sigma_{dept='Comp.\ Sci.'}(student) \bowtie \sigma_{year=2007}(takes)| \approx 150$
-  \item $|\sigma_{year=2007}(takes) \bowtie \sigma_{credits=4}(course)| \approx 1500$
-\end{itemize}
-Therefore choose $E_{3a}$ to reduce intermediate-result size earlier.
+Using equal-distribution estimates (Q2):
+\[
+|\sigma_{dept}(student) \bowtie \sigma_{year}(takes)| \approx 150,
+\qquad
+|\sigma_{year}(takes) \bowtie \sigma_{credits}(course)| \approx 1500
+\]
+So choose \(E_{3a}\), since it creates the smaller first intermediate result.
 
-\subsection*{Step 4 (Rule 8b): Push projections down to reduce tuple width}
+\subsection*{Step 4: Push projections down (Rule 8b)}
+Rule 8(b): keep only output attributes and join attributes as early as possible.
 \[
-\pi_{name,title}
-\Big(
+E_{final} = \pi_{name,title}\Big(
 (\pi_{ID,name}(\sigma_{dept\_name='Comp.\ Sci.'}(student))
 \bowtie_{ID}
 \pi_{ID,course\_id}(\sigma_{year=2007}(takes)))
@@ -95,9 +81,9 @@ Therefore choose $E_{3a}$ to reduce intermediate-result size earlier.
 
 \subsection*{Why the final expression is efficient}
 \begin{itemize}
-  \item High-selectivity predicates are applied \emph{before} joins, minimizing rows entering joins.
-  \item Smaller width tuples are carried between operators because of projection pushdown.
-  \item Join order is chosen using estimated cardinalities to minimize intermediate results, lowering memory/I/O and join cost.
+  \item \textbf{Selection pushdown} reduces row counts before joins.
+  \item \textbf{Join order choice} minimizes intermediate cardinality early (150 instead of 1500).
+  \item \textbf{Projection pushdown} reduces tuple width, reducing memory and I/O during joins.
 \end{itemize}
 
 \end{document}
