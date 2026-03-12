@@ -58,6 +58,12 @@ SQL query:
 
 \subsection*{Step 3 (Rule 3): Reorder joins (either order is valid)}
 We keep the order that naturally follows foreign keys: filtered student $\bowtie$ filtered takes, then join filtered course.
+Using equal-distribution estimates from Q2, this order keeps the first intermediate smaller:
+\begin{itemize}
+  \item $(\sigma_{dept\_name='Comp.\ Sci.'}(student) \bowtie \sigma_{year=2007}(takes)) \approx 150$ rows
+  \item while $(\sigma_{year=2007}(takes) \bowtie \sigma_{credits=4}(course)) \approx 1500$ rows
+\end{itemize}
+So joining student with takes first is the better order.
 \[
 \pi_{student.name,\ course.title}
 \Big(
@@ -85,7 +91,7 @@ We keep the order that naturally follows foreign keys: filtered student $\bowtie
 \begin{itemize}
   \item Selective filters are applied \emph{before} joins, so far fewer rows participate in each join.
   \item Projections remove unused attributes early, reducing tuple width and memory/I/O cost.
-  \item Join order now works on already-filtered relations, minimizing intermediate results.
+  \item Join order now works on already-filtered relations and chooses the smaller first join, minimizing intermediate results.
 \end{itemize}
 
 \end{document}

@@ -24,6 +24,7 @@ Distinct counts used for equal-distribution estimates:
 \[
 V(student.dept\_name)=20,\ V(takes.year)=10,\ V(course.credits)=2
 \]
+Assumptions: values are uniformly distributed; predicates on different attributes are independent; row counts are rounded to the nearest whole row when needed.
 
 \subsection*{Step A: Selection sizes}
 \begin{align*}
@@ -41,6 +42,11 @@ Because takes.ID is a foreign key to student.ID, an intuitive estimate is:
 \[
 |S_1 \bowtie_{ID} T_1| = |T_1|\cdot\frac{|S_1|}{|student|} = 3000\cdot\frac{100}{2000}=150
 \]
+This matches the standard join estimate
+\[
+|R\bowtie_A S| \approx \frac{|R|\cdot|S|}{\max(V(R,A),V(S,A))}
+\]
+because $V(student,ID)=2000$ and $V(takes,ID)\le 2000$.
 So first join output estimate is \textbf{150 rows}.
 
 \subsection*{Step C: Second join on course\_id}
@@ -74,6 +80,8 @@ sel(AND)=\frac{1}{10}\cdot\frac{1}{9}=\frac{1}{90}
 \[
 |result|=30000\cdot\frac{1}{90}=333.33\approx \mathbf{333\ rows}
 \]
+(
+Any answer of 333 or 334 with clear rounding policy is acceptable.)
 
 \subsection*{(2) OR query}
 \[
