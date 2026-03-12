@@ -25,8 +25,11 @@ Given query:
 E_0 = {}& \pi_{student.name,\ course.title}\Big(
 \sigma_{\substack{student.dept\_name='Comp.\ Sci.'\\ \land\ course.credits=4\\ \land\ takes.year=2007}}
 \big(
-  (student \bowtie_{student.ID=takes.ID} takes)
-  \bowtie_{takes.course\_id=course.course\_id} course
+  (student
+  \\
+  &\qquad\bowtie_{student.ID=takes.ID} takes)
+  \\
+  &\qquad\bowtie_{takes.course\_id=course.course\_id} course
 \big)
 \Big)
 \end{aligned}
@@ -42,8 +45,11 @@ E_1 = {}& \pi_{student.name,\ course.title}\Big(
 \sigma_{course.credits=4}
 \sigma_{takes.year=2007}
 \big(
-  (student \bowtie_{student.ID=takes.ID} takes)
-  \bowtie_{takes.course\_id=course.course\_id} course
+  (student
+  \\
+  &\qquad\bowtie_{student.ID=takes.ID} takes)
+  \\
+  &\qquad\bowtie_{takes.course\_id=course.course\_id} course
 \big)
 \Big)
 \end{aligned}
