@@ -57,10 +57,12 @@ Rule 7(b): if conjuncts reference separate inputs, each conjunct can be pushed t
 E_2 = {}& \pi_{student.name,\ course.title}\Big(
 \big(
   \sigma_{student.dept\_name='Comp.\ Sci.'}(student)
-  \bowtie_{student.ID=takes.ID}
+  \\
+  &\qquad\bowtie_{student.ID=takes.ID}
   \sigma_{takes.year=2007}(takes)
 \big)
-\bowtie_{takes.course\_id=course.course\_id}
+\\
+&\qquad\bowtie_{takes.course\_id=course.course\_id}
 \sigma_{course.credits=4}(course)
 \Big)
 \end{aligned}
@@ -72,20 +74,23 @@ Rule 5 (join commutativity) and Rule 6 (join associativity) allow:
 \begin{aligned}
 E_{3a} = {}& \big(
   \sigma_{dept\_name='Comp.\ Sci.'}(student)
-  \bowtie_{student.ID=takes.ID}
+  \\
+  &\qquad\bowtie_{student.ID=takes.ID}
   \sigma_{year=2007}(takes)
 \big) \\
-&\bowtie_{takes.course\_id=course.course\_id}
+&\qquad\bowtie_{takes.course\_id=course.course\_id}
 \sigma_{credits=4}(course)
 \end{aligned}
 \]
 \[
 \begin{aligned}
 E_{3b} = {}& \sigma_{dept\_name='Comp.\ Sci.'}(student)
-\bowtie_{student.ID=takes.ID}
+\\
+&\qquad\bowtie_{student.ID=takes.ID}
 \big(
   \sigma_{year=2007}(takes)
-  \bowtie_{takes.course\_id=course.course\_id}
+  \\
+  &\qquad\bowtie_{takes.course\_id=course.course\_id}
   \sigma_{credits=4}(course)
 \big)
 \end{aligned}
@@ -105,10 +110,12 @@ Rule 8(b): keep only output attributes and join attributes as early as possible.
 E_{final} = {}& \pi_{name,title}\Big(
 \big(
   \pi_{ID,name}(\sigma_{dept\_name='Comp.\ Sci.'}(student))
-  \bowtie_{ID}
+  \\
+  &\qquad\bowtie_{ID}
   \pi_{ID,course\_id}(\sigma_{year=2007}(takes))
 \big)
-\bowtie_{course\_id}
+\\
+&\qquad\bowtie_{course\_id}
 \pi_{course\_id,title}(\sigma_{credits=4}(course))
 \Big)
 \end{aligned}
