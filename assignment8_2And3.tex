@@ -2,12 +2,12 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath}
 \begin{document}
-\section*{Question 2: Size Estimation for the Final Optimized Expression}
 
-Final optimized expression from Q1:
+\section*{Question 2: Size Estimation for the Optimized Expression}
+
+Optimized expression from Q1:
 \[
-\pi_{name,title}
-\Big(
+\pi_{name,title}\Big(
 (\pi_{ID,name}(\sigma_{dept\_name='Comp.\ Sci.'}(student))
 \bowtie_{ID}
 \pi_{ID,course\_id}(\sigma_{year=2007}(takes)))
@@ -16,89 +16,79 @@ Final optimized expression from Q1:
 \Big)
 \]
 
-For the \textbf{big database}:
+Use the \textbf{big database} relation sizes and equal distribution:
 \[
 |student|=2000,\quad |takes|=30000,\quad |course|=200
 \]
-Distinct values (equal-distribution model):
 \[
 V(student.dept\_name)=20,\quad V(takes.year)=10,\quad V(course.credits)=2
 \]
-Assume uniform distribution and independence.
 
 \subsection*{A) Estimated size after each WHERE condition}
-\begin{align*}
-|\sigma_{dept\_name='Comp.\ Sci.'}(student)| &= \frac{|student|}{V(student.dept\_name)} = \frac{2000}{20}=100\\
-|\sigma_{year=2007}(takes)| &= \frac{|takes|}{V(takes.year)} = \frac{30000}{10}=3000\\
-|\sigma_{credits=4}(course)| &= \frac{|course|}{V(course.credits)} = \frac{200}{2}=100
-\end{align*}
-
-\subsection*{B) Estimated rows from each join}
-Let
 \[
-S_1=\sigma_{dept\_name='Comp.\ Sci.'}(student),\quad T_1=\sigma_{year=2007}(takes),\quad C_1=\sigma_{credits=4}(course)
+|S_1|=|\sigma_{dept\_name='Comp.\ Sci.'}(student)|=\frac{2000}{20}=100
+\]
+\[
+|T_1|=|\sigma_{year=2007}(takes)|=\frac{30000}{10}=3000
+\]
+\[
+|C_1|=|\sigma_{credits=4}(course)|=\frac{200}{2}=100
 \]
 
-\paragraph{Join 1: $S_1 \bowtie_{ID} T_1$}
-Since $takes.ID$ is a foreign key to $student.ID$, estimate by matching fraction of student IDs:
+\subsection*{B) Estimated rows from each join}
+\paragraph{Join 1: \(S_1 \bowtie_{ID} T_1\)}
+Since takes.ID references student.ID, selected students are \(100/2000\) of all students:
 \[
 |S_1 \bowtie T_1| = |T_1|\cdot\frac{|S_1|}{|student|}
 =3000\cdot\frac{100}{2000}=150
 \]
-So join 1 outputs \textbf{150 rows}.
 
-\paragraph{Join 2: $(S_1 \bowtie T_1) \bowtie_{course\_id} C_1$}
-Since $takes.course\_id$ references $course.course\_id$:
+\paragraph{Join 2: \((S_1\bowtie T_1) \bowtie_{course\_id} C_1\)}
+Since takes.course\_id references course.course\_id, selected courses are \(100/200\) of all courses:
 \[
-|(S_1 \bowtie T_1) \bowtie C_1|=150\cdot\frac{|C_1|}{|course|}
-=150\cdot\frac{100}{200}=75
+|(S_1\bowtie T_1) \bowtie C_1|=150\cdot\frac{100}{200}=75
 \]
-So join 2 outputs \textbf{75 rows}. Final projection keeps row count at 75.
+Final projection does not change row count, so output estimate is \(\boxed{75}\) rows.
 
-\subsection*{C) Why this join order is cheaper}
+\subsection*{C) Why this join order is better}
 Alternative first join:
 \[
-|T_1 \bowtie_{course\_id} C_1| = |T_1|\cdot\frac{|C_1|}{|course|}
-=3000\cdot\frac{100}{200}=1500
+|T_1\bowtie C_1|=3000\cdot\frac{100}{200}=1500
 \]
-This gives a much larger intermediate (1500 vs 150), so joining $(S_1, T_1)$ first is more efficient.
+Then joining this with \(S_1\) is more expensive than starting with the 150-row intermediate.
 
-\section*{Question 3: Selectivity Estimation on \texttt{takes}}
-Given:
+\section*{Question 3: Selectivity Estimation on takes}
+Use big database statistics:
 \[
 |takes|=30000,\quad V(takes.year)=10,\quad V(takes.grade)=9
 \]
+So:
+\[
+sel(year=2007)=\frac{1}{10},\qquad sel(grade='A')=\frac{1}{9}
+\]
 
-\subsection*{(1) Query with AND}
+\subsection*{(1) AND query}
 \[
-\sigma_{year=2007 \land grade='A'}(takes)
+\sigma_{year=2007\land grade='A'}(takes)
 \]
-\[
-sel(year=2007)=\frac{1}{10},\quad sel(grade='A')=\frac{1}{9}
-\]
+Assuming independent predicates:
 \[
 sel(AND)=\frac{1}{10}\cdot\frac{1}{9}=\frac{1}{90}
 \]
 \[
-|result|=30000\cdot\frac{1}{90}=333.33\approx \mathbf{333\ rows}
+|result|=30000\cdot\frac{1}{90}=333.33\approx \boxed{333\text{ rows}}
 \]
 
-\subsection*{(2) Query with OR}
+\subsection*{(2) OR query}
 \[
-\sigma_{year=2007 \lor grade='A'}(takes)
+\sigma_{year=2007\lor grade='A'}(takes)
 \]
-Using inclusion-exclusion:
+Use inclusion-exclusion:
 \[
-sel(OR)=sel(year)+sel(grade)-sel(year\land grade)
-\]
-\[
-=\frac{1}{10}+\frac{1}{9}-\frac{1}{90}=\frac{18}{90}=0.2
+sel(OR)=\frac{1}{10}+\frac{1}{9}-\frac{1}{90}=0.2
 \]
 \[
-|result|=30000\cdot 0.2=\mathbf{6000\ rows}
+|result|=30000\cdot 0.2=\boxed{6000\text{ rows}}
 \]
-
-\subsection*{(Optional sanity check from loaded PostgreSQL data)}
-Real generated data is \emph{not} perfectly uniform/independent, so actual results differ; equal-distribution estimates above are still the requested method.
 
 \end{document}
