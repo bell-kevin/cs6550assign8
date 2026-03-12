@@ -39,8 +39,9 @@ E_1 = \pi_{student.name,\ course.title}\Big(
 \Big)
 \]
 
-\subsection*{Step 2: Push each selection to the correct relation (Rule 7b)}
-Rule 7(b): selections on separate inputs can be pushed below joins.
+\subsection*{Step 2: Push each selection to the correct relation (Rules 7a and 7b)}
+Rule 7(a): a selection that references only one join input can be pushed to that input.
+Rule 7(b): if conjuncts reference separate inputs, each conjunct can be pushed to its own input.
 \[
 E_2 = \pi_{student.name,\ course.title}\Big(
 (\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
@@ -52,12 +53,12 @@ E_2 = \pi_{student.name,\ course.title}\Big(
 \]
 
 \subsection*{Step 3: Consider equivalent join orders (Rules 5 and 6)}
-Rule 5 (commutativity) and Rule 6 (associativity) allow:
+Rule 5 (join commutativity) and Rule 6 (join associativity) allow:
 \[
-E_{3a}=((\sigma_{dept}(student) \bowtie_{ID} \sigma_{year}(takes)) \bowtie_{course\_id} \sigma_{credits}(course))
+E_{3a}=((\sigma_{dept\_name='Comp.\ Sci.'}(student) \bowtie_{student.ID=takes.ID} \sigma_{year=2007}(takes)) \bowtie_{takes.course\_id=course.course\_id} \sigma_{credits=4}(course))
 \]
 \[
-E_{3b}=(\sigma_{dept}(student) \bowtie_{ID} (\sigma_{year}(takes) \bowtie_{course\_id} \sigma_{credits}(course)))
+E_{3b}=(\sigma_{dept\_name='Comp.\ Sci.'}(student) \bowtie_{student.ID=takes.ID} (\sigma_{year=2007}(takes) \bowtie_{takes.course\_id=course.course\_id} \sigma_{credits=4}(course)))
 \]
 Using equal-distribution estimates (Q2):
 \[
