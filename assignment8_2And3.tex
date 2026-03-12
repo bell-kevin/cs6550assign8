@@ -7,13 +7,15 @@
 
 Optimized expression from Q1:
 \[
-\pi_{name,title}\Big(
+\begin{aligned}
+\pi_{name,title}\Big(&
 (\pi_{ID,name}(\sigma_{dept\_name='Comp.\ Sci.'}(student))
 \bowtie_{ID}
-\pi_{ID,course\_id}(\sigma_{year=2007}(takes)))
-\bowtie_{course\_id}
+\pi_{ID,course\_id}(\sigma_{year=2007}(takes))) \\
+&\bowtie_{course\_id}
 \pi_{course\_id,title}(\sigma_{credits=4}(course))
 \Big)
+\end{aligned}
 \]
 
 Use the \textbf{big database} relation sizes and equal distribution:
