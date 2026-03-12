@@ -21,44 +21,74 @@ Given query:
 
 \subsection*{Step 0: Initial (direct) relational algebra expression}
 \[
-E_0 = \pi_{student.name,\ course.title}\Big(
-\sigma_{student.dept\_name='Comp.\ Sci.'\ \land\ course.credits=4\ \land\ takes.year=2007}
-\big((student \bowtie_{student.ID=takes.ID} takes) \bowtie_{takes.course\_id=course.course\_id} course\big)
+\begin{aligned}
+E_0 = {}& \pi_{student.name,\ course.title}\Big(
+\sigma_{\substack{student.dept\_name='Comp.\ Sci.'\\ \land\ course.credits=4\\ \land\ takes.year=2007}}
+\big(
+  (student \bowtie_{student.ID=takes.ID} takes)
+  \bowtie_{takes.course\_id=course.course\_id} course
+\big)
 \Big)
+\end{aligned}
 \]
 
 \subsection*{Step 1: Split conjunctive selection (Rule 1)}
 Rule 1 from Chapter 16: 
 \(\sigma_{\theta_1\land\theta_2}(E) \equiv \sigma_{\theta_1}(\sigma_{\theta_2}(E))\).
 \[
-E_1 = \pi_{student.name,\ course.title}\Big(
+\begin{aligned}
+E_1 = {}& \pi_{student.name,\ course.title}\Big(
 \sigma_{student.dept\_name='Comp.\ Sci.'}
 \sigma_{course.credits=4}
 \sigma_{takes.year=2007}
-\big((student \bowtie_{student.ID=takes.ID} takes) \bowtie_{takes.course\_id=course.course\_id} course\big)
+\big(
+  (student \bowtie_{student.ID=takes.ID} takes)
+  \bowtie_{takes.course\_id=course.course\_id} course
+\big)
 \Big)
+\end{aligned}
 \]
 
 \subsection*{Step 2: Push each selection to the correct relation (Rules 7a and 7b)}
 Rule 7(a): a selection that references only one join input can be pushed to that input.
 Rule 7(b): if conjuncts reference separate inputs, each conjunct can be pushed to its own input.
 \[
-E_2 = \pi_{student.name,\ course.title}\Big(
-(\sigma_{student.dept\_name='Comp.\ Sci.'}(student)
-\bowtie_{student.ID=takes.ID}
-\sigma_{takes.year=2007}(takes))
+\begin{aligned}
+E_2 = {}& \pi_{student.name,\ course.title}\Big(
+\big(
+  \sigma_{student.dept\_name='Comp.\ Sci.'}(student)
+  \bowtie_{student.ID=takes.ID}
+  \sigma_{takes.year=2007}(takes)
+\big)
 \bowtie_{takes.course\_id=course.course\_id}
 \sigma_{course.credits=4}(course)
 \Big)
+\end{aligned}
 \]
 
 \subsection*{Step 3: Consider equivalent join orders (Rules 5 and 6)}
 Rule 5 (join commutativity) and Rule 6 (join associativity) allow:
 \[
-E_{3a}=((\sigma_{dept\_name='Comp.\ Sci.'}(student) \bowtie_{student.ID=takes.ID} \sigma_{year=2007}(takes)) \bowtie_{takes.course\_id=course.course\_id} \sigma_{credits=4}(course))
+\begin{aligned}
+E_{3a} = {}& \big(
+  \sigma_{dept\_name='Comp.\ Sci.'}(student)
+  \bowtie_{student.ID=takes.ID}
+  \sigma_{year=2007}(takes)
+\big) \\
+&\bowtie_{takes.course\_id=course.course\_id}
+\sigma_{credits=4}(course)
+\end{aligned}
 \]
 \[
-E_{3b}=(\sigma_{dept\_name='Comp.\ Sci.'}(student) \bowtie_{student.ID=takes.ID} (\sigma_{year=2007}(takes) \bowtie_{takes.course\_id=course.course\_id} \sigma_{credits=4}(course)))
+\begin{aligned}
+E_{3b} = {}& \sigma_{dept\_name='Comp.\ Sci.'}(student)
+\bowtie_{student.ID=takes.ID}
+\big(
+  \sigma_{year=2007}(takes)
+  \bowtie_{takes.course\_id=course.course\_id}
+  \sigma_{credits=4}(course)
+\big)
+\end{aligned}
 \]
 Using equal-distribution estimates (Q2):
 \[
@@ -71,13 +101,17 @@ So choose \(E_{3a}\), since it creates the smaller first intermediate result.
 \subsection*{Step 4: Push projections down (Rule 8b)}
 Rule 8(b): keep only output attributes and join attributes as early as possible.
 \[
-E_{final} = \pi_{name,title}\Big(
-(\pi_{ID,name}(\sigma_{dept\_name='Comp.\ Sci.'}(student))
-\bowtie_{ID}
-\pi_{ID,course\_id}(\sigma_{year=2007}(takes)))
+\begin{aligned}
+E_{final} = {}& \pi_{name,title}\Big(
+\big(
+  \pi_{ID,name}(\sigma_{dept\_name='Comp.\ Sci.'}(student))
+  \bowtie_{ID}
+  \pi_{ID,course\_id}(\sigma_{year=2007}(takes))
+\big)
 \bowtie_{course\_id}
 \pi_{course\_id,title}(\sigma_{credits=4}(course))
 \Big)
+\end{aligned}
 \]
 
 \subsection*{Why the final expression is efficient}
